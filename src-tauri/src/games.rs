@@ -186,6 +186,16 @@ pub fn matches_window_title(title: &str) -> bool {
     GAMES.iter().any(|g| title.contains(g.window_title_keyword))
 }
 
+/// 该区域实际取用的安装目录名称（报错文案用）
+/// 判定必须与 settings::game_path_for_region 同源，否则提示会指向错误的那个输入框
+pub fn path_label_for_region(region: &str) -> &'static str {
+    if crate::settings::is_cn_region(region) {
+        "国服安装目录"
+    } else {
+        "国际服安装目录"
+    }
+}
+
 /// 探测指定游戏已安装的分支（读设置里的安装目录）
 /// 返回空 = 未配置目录 / 未安装 / 游戏无分支概念，前端均直接走启动流程
 #[tauri::command]
@@ -238,7 +248,8 @@ mod tests {
     fn w3_config_uses_w3_code_and_uid() {
         let g = get_game("w3").expect("w3 应已注册");
         assert_eq!(g.code, "W3");
-        assert_eq!(g.launch_args(FLAVOR_RETAIL), vec!["-uid", "w3"]);
+        // 与 WoW 一致：带 -launcherlogin 走 token 登录
+        assert_eq!(g.launch_args(FLAVOR_RETAIL), vec!["-launcherlogin", "-uid", "w3"]);
         assert_eq!(g.mutex_name, None);
         assert!(g.flavors().is_empty());
     }
@@ -460,5 +471,16 @@ mod tests {
         let root = temp_install("flavors-d2r", &["D2R.exe"]);
         assert!(get_game("osic").unwrap().flavors().is_empty());
         assert!(get_game("osic").unwrap().installed_flavors(&root.to_string_lossy()).is_empty());
+    }
+
+    #[test]
+    fn path_label_is_intl_for_non_cn_regions() {
+        assert_eq!(path_label_for_region("CN"), "国服安装目录");
+        assert_eq!(path_label_for_region("cn"), "国服安装目录");
+        assert_eq!(path_label_for_region("US"), "国际服安装目录");
+        assert_eq!(path_label_for_region("KR"), "国际服安装目录");
+        assert_eq!(path_label_for_region("EU"), "国际服安装目录");
+        // 与 game_path_for_region 用同一个判定：空区域走国际服，文案不能和实际取用的路径对不上
+        assert_eq!(path_label_for_region(""), "国际服安装目录");
     }
 }

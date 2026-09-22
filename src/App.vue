@@ -384,12 +384,22 @@ async function handleKillProcess(processId: number, accountName: string) {
   }
 }
 
-/** 取指定游戏的安装目录（与后端 game_path_for 一致：优先 game_paths，osic 回退旧字段） */
-function gamePathFor(settings: any, game: string): string {
+/** 取指定游戏在指定区域下实际使用的安装目录
+ *  与后端 settings::game_path_for_region 一致：非 CN 优先国际服目录，未配置则回退国服/默认路径 */
+function gamePathFor(settings: any, game: string, region: string): string {
+  if (!isCnRegion(region)) {
+    const intl = settings.game_paths_intl?.[game]
+    if (intl && intl.trim() !== '') return intl
+  }
   const fromMap = settings.game_paths?.[game]
   if (fromMap && fromMap.trim() !== '') return fromMap
   if (game === 'osic') return settings.game_path ?? ''
   return ''
+}
+
+/** 是否国服区域（与后端 settings::is_cn_region 一致） */
+function isCnRegion(region: string): boolean {
+  return (region ?? '').trim().toUpperCase() === 'CN'
 }
 
 /** 实际执行启动（flavor 覆盖账号记忆值，用于单分支直启/弹窗选择结果） */
@@ -417,8 +427,9 @@ async function handleLaunchAccount(account: Account) {
     const settings: any = await invoke('get_settings')
     const game = account.game || 'osic'
 
-    if (!gamePathFor(settings, game).trim()) {
-      warning(`请先在设置中配置「${gameInfo(game).label}」的安装目录`)
+    if (!gamePathFor(settings, game, account.region).trim()) {
+      const which = isCnRegion(account.region) ? '国服安装目录' : '国际服安装目录'
+      warning(`请先在设置中配置「${gameInfo(game).label}」的${which}`)
       showSettings.value = true
       return
     }
@@ -482,8 +493,9 @@ async function processLaunchQueue() {
   try {
     const settings: any = await invoke('get_settings')
     const game = account.game || 'osic'
-    if (!gamePathFor(settings, game).trim()) {
-      throw new Error(`请先在设置中配置「${gameInfo(game).label}」的安装目录`)
+    if (!gamePathFor(settings, game, account.region).trim()) {
+      const which = isCnRegion(account.region) ? '国服安装目录' : '国际服安装目录'
+      throw new Error(`请先在设置中配置「${gameInfo(game).label}」的${which}`)
     }
     await invoke('launch_account', { accountId })
 
@@ -518,14 +530,15 @@ async function launchAll() {
   }
 
   try {
-    // 逐账号校验安装目录（可能混合多个游戏），缺失即中止并提示
+    // 逐账号校验安装目录（可能混合多个游戏与区域），缺失即中止并提示
     const settings: any = await invoke('get_settings')
     const missing = accounts.value.find(
-      (a) => a.encrypted_token && !gamePathFor(settings, a.game || 'osic').trim(),
+      (a) => a.encrypted_token && !gamePathFor(settings, a.game || 'osic', a.region).trim(),
     )
     if (missing) {
       const game = missing.game || 'osic'
-      warning(`账号「${missing.label}」未配置「${gameInfo(game).label}」的安装目录`)
+      const which = isCnRegion(missing.region) ? '国服安装目录' : '国际服安装目录'
+      warning(`账号「${missing.label}」未配置「${gameInfo(game).label}」的${which}`)
       showSettings.value = true
       return
     }

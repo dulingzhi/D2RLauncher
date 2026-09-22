@@ -15,6 +15,7 @@ const emit = defineEmits<{
 const settings = ref<Settings>({
   game_path: '',
   game_paths: {},
+  game_paths_intl: {},
   handle_path: '',
   launch_delay_secs: 5,
   wait_for_login: true,
@@ -86,6 +87,40 @@ function clearPath() {
   settings.value.game_path = ''
   // 与后端归一逻辑一致：game_paths.osic 同步清空
   if (settings.value.game_paths) delete settings.value.game_paths['osic']
+}
+
+/** D2R 国际服目录：账号服务器为 KR/EU/US 时使用，留空则回退国服目录 */
+const d2rIntlPath = computed({
+  get: () => settings.value.game_paths_intl?.osic ?? '',
+  set: (v: string) => {
+    if (!settings.value.game_paths_intl) settings.value.game_paths_intl = {}
+    settings.value.game_paths_intl.osic = v
+  },
+})
+
+async function browseD2rIntlPath() {
+  try {
+    const selected = await open({
+      title: '选择国际服 D2R.exe',
+      multiple: false,
+      directory: false,
+      filters: [{ name: 'D2R.exe', extensions: ['exe'] }],
+    })
+
+    if (selected && typeof selected === 'string') {
+      const path = selected.replace(/\\/g, '/')
+      const lastSlash = path.lastIndexOf('/')
+      if (lastSlash > 0) {
+        d2rIntlPath.value = path.substring(0, lastSlash)
+      }
+    }
+  } catch (e) {
+    console.error('选择文件失败:', e)
+  }
+}
+
+function clearD2rIntlPath() {
+  d2rIntlPath.value = ''
 }
 
 const wowPath = computed({
@@ -273,7 +308,7 @@ async function handleImport() {
             <div class="section">
               <h4>游戏路径</h4>
               <div class="field">
-                <label>D2R.exe 所在目录</label>
+                <label>D2R.exe 所在目录（国服）</label>
                 <div class="input-with-buttons">
                   <input
                     v-model="settings.game_path"
@@ -283,7 +318,20 @@ async function handleImport() {
                   <button class="btn btn-secondary" @click="browsePath" type="button">📁 浏览</button>
                   <button class="btn btn-ghost" @click="clearPath" type="button">✕</button>
                 </div>
-                <p class="hint">程序会在此目录下查找 D2R.exe 并启动</p>
+                <p class="hint">程序会在此目录下查找 D2R.exe 并启动；未单独配置国际服目录时，非国服账号也使用此目录</p>
+              </div>
+              <div class="field">
+                <label>D2R.exe 所在目录（国际服）</label>
+                <div class="input-with-buttons">
+                  <input
+                    v-model="d2rIntlPath"
+                    type="text"
+                    placeholder="如：C:\Program Files (x86)\Diablo II Resurrected"
+                  />
+                  <button class="btn btn-secondary" @click="browseD2rIntlPath" type="button">📁 浏览</button>
+                  <button class="btn btn-ghost" @click="clearD2rIntlPath" type="button">✕</button>
+                </div>
+                <p class="hint">账号服务器为 KR / EU / US 时使用此目录；留空则回退上面的国服目录</p>
               </div>
               <div class="field">
                 <label>魔兽世界安装根目录</label>

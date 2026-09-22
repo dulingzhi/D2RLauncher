@@ -20,8 +20,10 @@ export interface Account {
 export interface Settings {
   /** 兼容旧配置的 D2R 路径（读取时后端已归一到 game_paths.osic） */
   game_path: string
-  /** uid → 安装根目录 */
+  /** uid → 安装根目录（国服 / 默认路径） */
   game_paths: Record<string, string>
+  /** uid → 国际服安装根目录（非 CN 账号优先使用，留空则回退 game_paths） */
+  game_paths_intl: Record<string, string>
   handle_path: string
   launch_delay_secs: number
   wait_for_login: boolean

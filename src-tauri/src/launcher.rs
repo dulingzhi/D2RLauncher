@@ -64,11 +64,15 @@ pub fn launch_account(
         return Err("此账号尚未设置 Token，请先获取 Token".to_string());
     }
 
-    // 3. 解析安装目录与启动参数
+    // 3. 解析安装目录与启动参数（非 CN 账号走国际服目录）
     let settings = settings::get_settings(app.clone());
-    let game_path = settings::game_path_for(&settings, cfg.uid);
+    let game_path = settings::game_path_for_region(&settings, cfg.uid, &account.region);
     if game_path.trim().is_empty() {
-        return Err(format!("请先在设置中配置「{}」的安装目录", cfg.display_name));
+        return Err(format!(
+            "请先在设置中配置「{}」的{}",
+            cfg.display_name,
+            games::path_label_for_region(&account.region)
+        ));
     }
     let game_exe = cfg.resolve_exe(&game_path, &flavor)?;
 
