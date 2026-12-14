@@ -344,7 +344,7 @@ async function handleImport() {
                   <button class="btn btn-secondary" @click="browseWowPath" type="button">📁 浏览</button>
                   <button class="btn btn-ghost" @click="clearWowPath" type="button">✕</button>
                 </div>
-                <p class="hint">按账号分支自动查找 _retail_\Wow.exe、_classic_\WowClassic.exe、_classic_era_\WowClassic.exe、_classic_titan_\WowClassic.exe 或 _anniversary_\WowClassic.exe</p>
+                <p class="hint">按账号分支自动查找 _retail_\Wow.exe、_forever_\Wow.exe、_classic_\WowClassic.exe、_classic_era_\WowClassic.exe、_classic_titan_\WowClassic.exe 或 _anniversary_\WowClassic.exe</p>
               </div>
               <div class="field">
                 <label>魔兽争霸III安装根目录</label>

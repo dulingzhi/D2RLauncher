@@ -9,6 +9,8 @@ pub const FLAVOR_CLASSIC: &str = "classic";
 pub const FLAVOR_CLASSIC_ERA: &str = "classic_era";
 pub const FLAVOR_TITAN: &str = "titan";
 pub const FLAVOR_ANNIVERSARY: &str = "anniversary";
+/// 时光服（Forever / 国服称“无限”）：_forever_\Wow.exe，产品 uid 为 wowf
+pub const FLAVOR_FOREVER: &str = "forever";
 
 pub struct GameConfig {
     /// 游戏唯一标识（设置项与注册表写入用），如 "osic" / "wow" / "w3"
@@ -59,6 +61,8 @@ fn wow_launch_uid(flavor: &str) -> &'static str {
         FLAVOR_CLASSIC => "wow_classic",
         FLAVOR_CLASSIC_ERA => "wow_classic_era",
         FLAVOR_TITAN => "wow_classic_titan",
+        // 时光服：战网产品标识即 wowf（见 _forever_/.flavor.info）
+        FLAVOR_FOREVER => "wowf",
         // 默认正式服
         _ => "wow",
     }
@@ -122,6 +126,8 @@ impl GameConfig {
                 FLAVOR_CLASSIC_ERA => vec![PathBuf::from(r"_classic_era_\WowClassic.exe")],
                 FLAVOR_TITAN => vec![PathBuf::from(r"_classic_titan_\WowClassic.exe")],
                 FLAVOR_ANNIVERSARY => vec![PathBuf::from(r"_anniversary_\WowClassic.exe")],
+                // 时光服 exe 名为 Wow.exe，不是 WowClassic.exe
+                FLAVOR_FOREVER => vec![PathBuf::from(r"_forever_\Wow.exe")],
                 // 默认正式服
                 _ => vec![PathBuf::from(r"_retail_\Wow.exe")],
             },
@@ -144,6 +150,7 @@ impl GameConfig {
                 FLAVOR_CLASSIC_ERA,
                 FLAVOR_TITAN,
                 FLAVOR_ANNIVERSARY,
+                FLAVOR_FOREVER,
             ],
             _ => &[],
         }
@@ -291,6 +298,40 @@ mod tests {
             g.launch_args(FLAVOR_ANNIVERSARY),
             vec!["-launcherlogin", "-uid", "wow_classic_anniversary"]
         );
+        // 时光服用战网产品标识 wowf，传 wow/wow_classic 会进错分支
+        assert_eq!(
+            g.launch_args(FLAVOR_FOREVER),
+            vec!["-launcherlogin", "-uid", "wowf"]
+        );
+    }
+
+    #[test]
+    fn resolve_exe_finds_wow_forever_and_not_wowclassic() {
+        let root = temp_install(
+            "wow-forever",
+            &[r"_forever_\Wow.exe", r"_forever_\WowClassic.exe"],
+        );
+        let exe = get_game("wow")
+            .unwrap()
+            .resolve_exe(&root.to_string_lossy(), FLAVOR_FOREVER)
+            .expect("应找到时光服 exe");
+        assert!(exe.ends_with(r"_forever_\Wow.exe"));
+        assert_eq!(
+            get_game("wow")
+                .unwrap()
+                .exe_candidates(FLAVOR_FOREVER),
+            vec![PathBuf::from(r"_forever_\Wow.exe")]
+        );
+    }
+
+    #[test]
+    fn installed_flavors_includes_forever() {
+        let root = temp_install(
+            "flavors-forever",
+            &[r"_retail_\Wow.exe", r"_forever_\Wow.exe"],
+        );
+        let flavors = get_game("wow").unwrap().installed_flavors(&root.to_string_lossy());
+        assert_eq!(flavors, vec!["retail", "forever"]);
     }
 
     #[test]

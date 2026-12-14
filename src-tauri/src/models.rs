@@ -11,7 +11,7 @@ pub struct Account {
     /// 所属游戏 uid，见 games::get_game（旧数据默认 "osic"）
     #[serde(default = "default_game")]
     pub game: String,
-    /// WoW 客户端分支：retail / classic / classic_era（仅 wow 使用）
+    /// WoW 客户端分支：retail / forever / classic / classic_era / titan / anniversary（仅 wow 使用）
     #[serde(default = "default_flavor")]
     pub flavor: String,
     /// 服务器区域：CN / KR / EU / US（旧数据默认 "CN"）
