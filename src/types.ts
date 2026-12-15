@@ -45,7 +45,7 @@ export const WOW_FLAVOR_OPTIONS = [
   { value: 'classic_era', label: '经典探索服', folder: '_classic_era_' },
   { value: 'titan', label: '泰坦重铸', folder: '_classic_titan_' },
   { value: 'anniversary', label: '周年庆', folder: '_anniversary_' },
-  { value: 'forever', label: '时光服', folder: '_forever_' },
+  { value: 'forever', label: '无限服', folder: '_forever_' },
 ] as const
 
 /** 服务器区域定义（与注册表 REGION 代码一致） */

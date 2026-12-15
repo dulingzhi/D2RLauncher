@@ -9,7 +9,7 @@ pub const FLAVOR_CLASSIC: &str = "classic";
 pub const FLAVOR_CLASSIC_ERA: &str = "classic_era";
 pub const FLAVOR_TITAN: &str = "titan";
 pub const FLAVOR_ANNIVERSARY: &str = "anniversary";
-/// 时光服（Forever / 国服称“无限”）：_forever_\Wow.exe，产品 uid 为 wowf
+/// 无限服（Forever / 国服称“无限”）：_forever_\Wow.exe，产品 uid 为 wowf
 pub const FLAVOR_FOREVER: &str = "forever";
 
 pub struct GameConfig {
@@ -61,7 +61,7 @@ fn wow_launch_uid(flavor: &str) -> &'static str {
         FLAVOR_CLASSIC => "wow_classic",
         FLAVOR_CLASSIC_ERA => "wow_classic_era",
         FLAVOR_TITAN => "wow_classic_titan",
-        // 时光服：战网产品标识即 wowf（见 _forever_/.flavor.info）
+        // 无限服：战网产品标识即 wowf（见 _forever_/.flavor.info）
         FLAVOR_FOREVER => "wowf",
         // 默认正式服
         _ => "wow",
@@ -126,7 +126,7 @@ impl GameConfig {
                 FLAVOR_CLASSIC_ERA => vec![PathBuf::from(r"_classic_era_\WowClassic.exe")],
                 FLAVOR_TITAN => vec![PathBuf::from(r"_classic_titan_\WowClassic.exe")],
                 FLAVOR_ANNIVERSARY => vec![PathBuf::from(r"_anniversary_\WowClassic.exe")],
-                // 时光服 exe 名为 Wow.exe，不是 WowClassic.exe
+                // 无限服 exe 名为 Wow.exe，不是 WowClassic.exe
                 FLAVOR_FOREVER => vec![PathBuf::from(r"_forever_\Wow.exe")],
                 // 默认正式服
                 _ => vec![PathBuf::from(r"_retail_\Wow.exe")],
@@ -298,7 +298,7 @@ mod tests {
             g.launch_args(FLAVOR_ANNIVERSARY),
             vec!["-launcherlogin", "-uid", "wow_classic_anniversary"]
         );
-        // 时光服用战网产品标识 wowf，传 wow/wow_classic 会进错分支
+        // 无限服用战网产品标识 wowf，传 wow/wow_classic 会进错分支
         assert_eq!(
             g.launch_args(FLAVOR_FOREVER),
             vec!["-launcherlogin", "-uid", "wowf"]
@@ -314,7 +314,7 @@ mod tests {
         let exe = get_game("wow")
             .unwrap()
             .resolve_exe(&root.to_string_lossy(), FLAVOR_FOREVER)
-            .expect("应找到时光服 exe");
+            .expect("应找到无限服 exe");
         assert!(exe.ends_with(r"_forever_\Wow.exe"));
         assert_eq!(
             get_game("wow")
