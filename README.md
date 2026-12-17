@@ -45,6 +45,21 @@
 
 ---
 
+## 构建（CPUI 版）
+
+前端已从 Tauri + Vue 重构成原生 Rust [CPUI](https://github.com/DEEIX-AI/cpui) 界面，业务层在 `crates/d2r-core`：
+
+```bash
+cargo build --workspace --release
+# 产物：target/release/d2r-ui.exe 与同目录的 login-helper.exe（Battle.net 登录取 Token）
+```
+
+- `d2r-ui.exe`：CPUI 主界面（900×650），数据目录沿用旧版 `%APPDATA%\com.d2r.cn-launcher`。
+- `login-helper.exe`：wry/WebView2 登录窗口，导航到 `localhost:0/?ST=...` 时把 token 写到 stdout；缺失或 WebView2 不可用时自动退回「系统浏览器 + 粘贴跳转 URL」。
+- 旧 `src-tauri/` 与 `src/`（Vue）仍保留作对照，切流稳定后再移除。
+
+---
+
 ## 🚀 快速开始
 
 ### 下载安装

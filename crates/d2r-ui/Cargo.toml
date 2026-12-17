@@ -1,0 +1,15 @@
+[package]
+name = "d2r-ui"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+d2r-core = { path = "../d2r-core" }
+cpui.workspace = true
+cpui-icons.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+
+[dev-dependencies]
+cpui-test.workspace = true

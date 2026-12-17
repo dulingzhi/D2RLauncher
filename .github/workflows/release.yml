@@ -9,12 +9,7 @@ jobs:
   release:
     permissions:
       contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [windows-latest]
-
-    runs-on: ${{ matrix.platform }}
+    runs-on: windows-latest
     steps:
       - name: Set UTF-8 encoding
         run: |
@@ -24,12 +19,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # 获取完整历史以生成 changelog
-
-      - name: Install Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: lts/*
+          fetch-depth: 0
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -37,157 +27,62 @@ jobs:
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: './src-tauri -> target'
-
-      - name: Install Bun
-        uses: oven-sh/setup-bun@v1
-        with:
-          bun-version: latest
+          workspaces: './ -> target'
 
       - name: Inject version from tag
         run: |
-          # 提取版本号，去掉 v 前缀（v1.2.3 → 1.2.3）
           $version = "${{ github.ref_name }}" -replace '^v', ''
           Write-Host "Setting version to: $version"
+          $lines = Get-Content Cargo.toml
+          $lines = $lines -replace '^version\s*=\s*"[^"]*"', "version = `"$version`""
+          $lines | Out-File -FilePath Cargo.toml -Encoding utf8
+          Select-String -Path Cargo.toml -Pattern '^version\s*='
 
-          # 更新 tauri.conf.json 中的 version 字段
-          $conf = Get-Content src-tauri/tauri.conf.json -Raw
-          $conf = $conf -replace '"version"\s*:\s*"[^"]*"', "`"version`": `"$version`""
-          $conf | Out-File -FilePath src-tauri/tauri.conf.json -Encoding utf8 -NoNewline
-          Write-Host "Updated tauri.conf.json version"
-
-          # 更新 Cargo.toml 中的 version 字段（逐行替换，避免 ^ 在多行中失效）
-          $cargoLines = Get-Content src-tauri/Cargo.toml
-          $cargoLines = $cargoLines -replace '^version\s*=\s*"[^"]*"', "version = `"$version`""
-          $cargoLines | Out-File -FilePath src-tauri/Cargo.toml -Encoding utf8
-          Write-Host "Updated Cargo.toml version"
-
-          # 验证注入结果
-          Write-Host "=== 验证版本注入 ==="
-          Write-Host "Cargo.toml version line:"
-          Get-Content src-tauri/Cargo.toml | Select-String '^version\s*='
-          Write-Host "tauri.conf.json version:"
-          Get-Content src-tauri/tauri.conf.json | Select-String '"version"'
-          # 显示 Cargo.toml 前 5 行原始字节（检查 BOM）
-          Write-Host "Cargo.toml first 5 lines raw:"
-          $bytes = [System.IO.File]::ReadAllBytes("src-tauri/Cargo.toml")
-          Write-Host ("First 10 bytes: " + ($bytes[0..9] -join ' '))
-          Write-Host ("Has BOM: " + ($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF))
-
-      - name: Install frontend dependencies
-        run: bun install
-
-      - name: Build Tauri app (includes frontend build)
-        run: bunx @tauri-apps/cli build
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - name: Build CPUI app
+        run: cargo build -p d2r-ui --release --bin d2r-ui && cargo build -p login-helper --release
 
       - name: Install UPX
         run: |
           $upxVersion = "5.2.1"
-          $upxUrl = "https://github.com/upx/upx/releases/download/v$upxVersion/upx-$upxVersion-win64.zip"
-          Invoke-WebRequest -Uri $upxUrl -OutFile upx.zip
+          Invoke-WebRequest -Uri "https://github.com/upx/upx/releases/download/v$upxVersion/upx-$upxVersion-win64.zip" -OutFile upx.zip
           Expand-Archive upx.zip -DestinationPath .
           Move-Item "upx-$upxVersion-win64\upx.exe" upx.exe
 
-      - name: Compress with UPX and re-sign
+      - name: Compress and sign
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          $exePath = "src-tauri\target\release\d2r-launcher.exe"
+          $exePath = "target\release\d2r-ui.exe"
           $sigPath = "$exePath.sig"
-          $originalSize = (Get-Item $exePath).Length
-          Write-Host "Original size: $([math]::Round($originalSize/1MB, 2)) MB"
-
+          $helperPath = "target\release\login-helper.exe"
           .\upx.exe --best --lzma $exePath
-
-          $compressedSize = (Get-Item $exePath).Length
-          Write-Host "Compressed size: $([math]::Round($compressedSize/1MB, 2)) MB"
-          Write-Host "Compression ratio: $([math]::Round(($originalSize - $compressedSize) / $originalSize * 100, 2))%"
-
-          # UPX modifies the binary, so the old .sig no longer matches.
-          # Re-sign using Tauri CLI (produces minisign-compatible signature).
-          bunx @tauri-apps/cli signer sign $exePath
-
-          if (!(Test-Path $sigPath)) {
-            Write-Error "Signature file was not created!"
-            exit 1
-          }
-          Write-Host "New signature: $(Get-Content $sigPath -Raw)"
+          .\upx.exe --best --lzma $helperPath
+          # Keep the existing updater protocol: minisign-compatible .sig beside the exe.
+          npm install --no-save @tauri-apps/cli@2
+          npx tauri signer sign $exePath
+          if (!(Test-Path $sigPath)) { Write-Error "Signature file was not created!"; exit 1 }
 
       - name: Generate changelog
-        id: changelog
         run: |
-          # 获取上一个 tag
           $prevTag = git describe --tags --abbrev=0 HEAD^ 2>$null
-          if ($LASTEXITCODE -ne 0) {
-            # 如果是第一个 tag，从第一个 commit 开始
-            $prevTag = git rev-list --max-parents=0 HEAD
-          }
-          
-          # 生成 changelog（每行一个元素的数组）
-          $changelogLines = git log "$prevTag..HEAD" --pretty=format:"- %s" --no-merges
-          
-          # 如果没有新提交，使用默认信息
-          if ([string]::IsNullOrWhiteSpace($changelogLines)) {
-            $changelogLines = "- 初始版本发布"
-          }
-          
-          # 将数组转换为带换行符的字符串
-          $changelogText = $changelogLines -join "`n"
-          
-          # 保存 changelog（用于 latest.json）
-          $changelogText | Out-File -FilePath changelog.txt -Encoding utf8
-          
-          # 生成完整的 release body
+          if ($LASTEXITCODE -ne 0) { $prevTag = git rev-list --max-parents=0 HEAD }
+          $lines = git log "$prevTag..HEAD" --pretty=format:"- %s" --no-merges
+          if ([string]::IsNullOrWhiteSpace($lines)) { $lines = "- 初始版本发布" }
+          $lines | Out-File -FilePath changelog.txt -Encoding utf8
           $version = "${{ github.ref_name }}"
-          
-          # 使用 StringBuilder 构建 release body 以确保换行符正确
-          $releaseBody = "## D2R CN 多开启动器 $version`n`n"
-          $releaseBody += "### 更新内容`n"
-          $releaseBody += $changelogText + "`n`n"
-          $releaseBody += "### 下载说明`n"
-          $releaseBody += "- Windows 用户请下载 ``d2r-launcher.exe`` 文件，无需安装直接运行`n"
-          $releaseBody += "- **已使用 UPX 压缩**，体积约 4 MB，启动速度不受影响`n"
-          $releaseBody += "- 首次运行需要设置游戏路径`n"
-          $releaseBody += "- 程序支持自动更新，下次有新版本会自动提示`n`n"
-          $releaseBody += "### 系统要求`n"
-          $releaseBody += "- Windows 10/11 x64"
-          
-          # 保存 release body 到文件
-          $releaseBody | Out-File -FilePath release-body.txt -Encoding utf8
-          Write-Host "Generated release body:"
-          Get-Content release-body.txt
+          $body = "## D2R CN 多开启动器 $version`n`n### 更新内容`n$lines`n`n### 下载说明`n- Windows x64 免安装 exe`n- 支持自动更新"
+          $body | Out-File -FilePath release-body.txt -Encoding utf8
 
-      - name: Generate latest.json for Tauri updater
+      - name: Generate latest.json
         run: |
-          # 保留原始 tag 名（如 v0.1.3）用于下载 URL，去掉 v 前缀的版本号用于 version 字段
           $tag = "${{ github.ref_name }}"
           $version = $tag -replace '^v', ''
-          $exePath = "src-tauri\target\release\d2r-launcher.exe"
-          $sigPath = "$exePath.sig"
-          
-          # 读取签名文件
-          if (Test-Path $sigPath) {
-            $signature = Get-Content $sigPath -Raw
-            if ([string]::IsNullOrWhiteSpace($signature)) {
-              Write-Error "Signature file exists but is empty!"
-              exit 1
-            }
-          } else {
-            Write-Error "Signature file not found at $sigPath - updater will not work without it!"
-            exit 1
-          }
-          
-          # 读取 changelog
+          $sigPath = "target\release\d2r-ui.exe.sig"
+          $signature = Get-Content $sigPath -Raw
+          if ([string]::IsNullOrWhiteSpace($signature)) { Write-Error "Signature file is empty!"; exit 1 }
           $notes = Get-Content changelog.txt -Raw -Encoding utf8
-          
-          # 获取当前 UTC 时间
           $pubDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-          
-          # 生成 JSON
           $json = @{
             version = $version
             notes = $notes
@@ -195,15 +90,11 @@ jobs:
             platforms = @{
               "windows-x86_64" = @{
                 signature = $signature.Trim()
-                url = "https://github.com/dulingzhi/D2RLauncher/releases/download/$tag/d2r-launcher.exe"
+                url = "https://github.com/dulingzhi/D2RLauncher/releases/download/$tag/d2r-ui.exe"
               }
             }
           } | ConvertTo-Json -Depth 10
-          
-          # 保存到文件（使用 UTF8NoBOM 避免 JSON 解析时 BOM 干扰）
           [System.IO.File]::WriteAllText("latest.json", $json)
-          Write-Host "Generated latest.json:"
-          Get-Content latest.json
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
@@ -211,7 +102,8 @@ jobs:
         with:
           draft: false
           files: |
-            src-tauri/target/release/d2r-launcher.exe
+            target/release/d2r-ui.exe
+            target/release/login-helper.exe
             latest.json
           body_path: release-body.txt
         env:
