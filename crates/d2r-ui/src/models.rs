@@ -103,7 +103,7 @@ impl LoginDraft {
         self.game = game;
         self.region = region;
         self.url_input.clear();
-        self.message = "在系统浏览器中完成战网登录，然后粘贴含 ST= 的跳转 URL".into();
+        self.message = "请在 Battle.net 登录窗口中完成登录；登录成功后 Token 会自动保存".into();
     }
 
     pub fn is_open(&self) -> bool { self.account_id.is_some() }

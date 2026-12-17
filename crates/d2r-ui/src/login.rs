@@ -18,11 +18,9 @@ pub fn process_login(app: &mut LauncherApp, ui: &mut Ui<'_>) {
     let mut paste = false;
 
     ui.dialog("login").title("🔐 Battle.net 自动登录").children(|ui| {
-        if app.login.message != "已在浏览器打开登录页；登录完成后复制地址栏 URL" {
-            ui.text("1. 在弹出窗口中输入账号密码");
-        }
+        ui.text("1. 在弹出窗口中输入账号密码");
         ui.text("2. 完成登录验证");
-        ui.text("3. 自动或手动提取 Token");
+        ui.text("3. 自动提取 Token；失败时可在下方粘贴跳转 URL");
         ui.text(&app.login.message).muted();
         ui.row().gap(8).children(|ui| {
             if ui.button("🌐 打开登录页").primary().clicked() { open_browser = true; }
