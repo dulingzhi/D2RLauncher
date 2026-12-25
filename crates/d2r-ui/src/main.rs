@@ -334,7 +334,7 @@ impl Default for LauncherApp {
 }
 
 fn options() -> Options {
-    let icon = include_bytes!("../../../src-tauri/icons/128x128.png");
+    let icon = include_bytes!("../assets/128x128.png");
     let icon = cpui::Bitmap::from_png(icon).ok();
     let mut o = Options::new("D2R CN 多开启动器")
         .size(900.0, 650.0)
