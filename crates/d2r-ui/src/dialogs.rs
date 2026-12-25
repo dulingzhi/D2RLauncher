@@ -3,7 +3,7 @@
 //! 所有 dialog 都在同一帧由 `ui` 内调用 `dialog()/alert_dialog()`；打开条件由 App 状态驱动，
 //! 并在状态变为 true 时同步 `ui.open_dialog(key)`（同帧打开，下一帧绘制）。
 
-use cpui::{FileDialog, Ui};
+use cpui::{FileDialog, IconName, Ui};
 use d2r_core::backup::ImportStats;
 
 use crate::{views::WOW_FLAVORS, LauncherApp};
@@ -53,7 +53,7 @@ fn confirm_batch_delete(app: &mut LauncherApp, ui: &mut Ui<'_>) {
                 app.accounts = d2r_core::accounts::get_accounts();
                 app.selected.clear();
                 app.edit_mode = false;
-                ui.toast(format!("✅ 已删除 {removed} 个账号")).success();
+                ui.toast(format!("已删除 {removed} 个账号")).success();
             }
             Err(e) => { ui.toast(e).danger(); },
         }
@@ -68,7 +68,7 @@ fn confirm_kill(app: &mut LauncherApp, ui: &mut Ui<'_>) {
     let Some((pid, name)) = app.confirm_kill.clone() else { return; };
     if !ui.is_dialog_open("confirm-kill") { ui.open_dialog("confirm-kill"); }
     if ui.alert_dialog("confirm-kill", "关闭游戏进程")
-        .description(format_args!("确认关闭「{name}」的游戏进程？"))
+        .description(format_args!("确认关闭「{name}」的游戏进程？\nPID: {pid}"))
         .confirm("关闭").cancel("取消").danger().confirmed()
     {
         match d2r_core::game_monitor::kill_game_process(pid) {
@@ -92,15 +92,19 @@ fn flavor_pick(app: &mut LauncherApp, ui: &mut Ui<'_>) {
     let mut confirm = false;
     let mut cancel = false;
     ui.dialog("flavor").title("选择客户端分支").children(|ui| {
-        ui.text("检测到多个已安装的客户端分支，请选择本次启动的分支：");
-        for flavor in &flavors {
-            let label = WOW_FLAVORS.iter().find(|f| f.0 == flavor)
-                .map(|f| f.1.to_string()).unwrap_or_else(|| flavor.clone());
-            ui.radio(&mut draft, flavor.clone(), label);
-        }
-        ui.row().gap(8).children(|ui| {
+        ui.text("检测到多个已安装的客户端分支，请选择本次启动的客户端：")
+            .text_sm()
+            .muted();
+        ui.column().w_fill().gap(4).children(|ui| {
+            for flavor in &flavors {
+                let label = WOW_FLAVORS.iter().find(|f| f.0 == flavor)
+                    .map(|f| f.1.to_string()).unwrap_or_else(|| flavor.clone());
+                ui.radio(&mut draft, flavor.clone(), label);
+            }
+        });
+        ui.row().w_fill().gap(8).justify_end().children(|ui| {
             if ui.button("取消").clicked() { cancel = true; }
-            if ui.button("🚀 启动").primary().clicked() { confirm = true; }
+            if ui.button("启动").icon(IconName::Play).primary().clicked() { confirm = true; }
         });
     });
     if ui.dialog_dismissed("flavor") { cancel = true; }
@@ -121,26 +125,43 @@ fn backup(app: &mut LauncherApp, ui: &mut Ui<'_>) {
     let mut cancel = false;
     let import = app.backup.import;
 
-    ui.dialog("backup").title(if import { "📥 导入账号数据" } else { "📤 导出账号数据" }).children(|ui| {
+    ui.dialog("backup").title(if import { "导入账号数据" } else { "导出账号数据" }).children(|ui| {
         if import {
-            ui.text("输入导出时设置的密码以解密备份文件，Token 会在本机重新加密保存。");
-            if let Some(p) = &app.backup.pending_import_path { ui.text(p).muted(); }
-            ui.field("密码").children(|ui| { ui.text_input(&mut app.backup.password).password().revealable(); });
-            ui.text("导入方式");
-            for (mode, label, hint) in [
-                (d2r_core::backup::ImportMode::Overwrite, "覆盖更新（推荐）", "同 id 账号用备份覆盖，新账号追加"),
-                (d2r_core::backup::ImportMode::SkipExisting, "只导入新账号", "已存在的账号跳过，保留本地版本"),
-                (d2r_core::backup::ImportMode::ReplaceAll, "全部替换", "清空当前所有账号后导入备份"),
-            ] {
-                ui.radio(&mut app.backup.mode, mode, format!("{label} — {hint}"));
+            ui.text("输入导出时设置的密码以解密备份文件，Token 会在本机重新加密保存。")
+                .text_sm()
+                .muted();
+            if let Some(p) = &app.backup.pending_import_path {
+                ui.row().w_fill().p(8).bg_muted().rounded_md().children(|ui| {
+                    ui.text(p).text_sm().mono().truncate();
+                });
             }
+            ui.field("密码").children(|ui| {
+                ui.text_input(&mut app.backup.password).password().revealable();
+            });
+            ui.field("导入方式").children(|ui| {
+                for (mode, label, hint) in [
+                    (d2r_core::backup::ImportMode::Overwrite, "覆盖更新（推荐）", "同 id 账号用备份覆盖，新账号追加"),
+                    (d2r_core::backup::ImportMode::SkipExisting, "只导入新账号", "已存在的账号跳过，保留本地版本"),
+                    (d2r_core::backup::ImportMode::ReplaceAll, "全部替换", "清空当前所有账号后导入备份"),
+                ] {
+                    ui.radio(&mut app.backup.mode, mode, format!("{label} — {hint}"));
+                }
+            });
         } else {
-            ui.text("备份文件包含全部账号、认证 Token 和窗口设置，用密码加密后才能解开。密码丢失将无法恢复。");
-            ui.field("密码").children(|ui| { ui.text_input(&mut app.backup.password).password().revealable(); });
-            ui.field("确认密码").children(|ui| { ui.text_input(&mut app.backup.confirm_password).password().revealable(); });
+            ui.text("备份文件包含全部账号、认证 Token 和窗口设置，用密码加密后才能解开。密码丢失将无法恢复。")
+                .text_sm()
+                .muted();
+            ui.field("密码").children(|ui| {
+                ui.text_input(&mut app.backup.password).password().revealable();
+            });
+            ui.field("确认密码").children(|ui| {
+                ui.text_input(&mut app.backup.confirm_password).password().revealable();
+            });
         }
-        if !app.backup.error.is_empty() { ui.text(&app.backup.error).muted(); }
-        ui.row().gap(8).children(|ui| {
+        if !app.backup.error.is_empty() {
+            ui.alert(&app.backup.error).danger();
+        }
+        ui.row().w_fill().gap(8).justify_end().children(|ui| {
             if ui.button("取消").clicked() { cancel = true; }
             if ui.button("确定").primary().clicked() { submit = true; }
         });
@@ -195,8 +216,8 @@ fn backup(app: &mut LauncherApp, ui: &mut Ui<'_>) {
                 let waker = app.waker.clone();
                 std::thread::spawn(move || {
                     let msg = match d2r_core::backup::export_accounts(path, pwd, ids) {
-                        Ok(n) => d2r_core::UiMsg::Info(format!("✅ 已导出 {n} 个账号到加密备份")),
-                        Err(e) => d2r_core::UiMsg::Error(format!("❌ 导出失败: {e}")),
+                        Ok(n) => d2r_core::UiMsg::Info(format!("已导出 {n} 个账号到加密备份")),
+                        Err(e) => d2r_core::UiMsg::Error(format!("导出失败: {e}")),
                     };
                     let _ = tx.send(msg);
                     waker.wake();
@@ -221,10 +242,10 @@ fn start_import(app: &mut LauncherApp, ui: &mut Ui<'_>, path: String) {
         let msg = match result {
             Ok(ImportStats { imported, updated, skipped }) => {
                 d2r_core::UiMsg::Info(format!(
-                    "✅ 导入完成：新增 {imported}，更新 {updated}，跳过 {skipped}"
+                    "导入完成：新增 {imported}，更新 {updated}，跳过 {skipped}"
                 ))
             }
-            Err(e) => d2r_core::UiMsg::Error(format!("❌ 导入失败: {e}")),
+            Err(e) => d2r_core::UiMsg::Error(format!("导入失败: {e}")),
         };
         let _ = tx.send(msg);
         waker.wake();
@@ -278,12 +299,12 @@ fn waiting(app: &mut LauncherApp, ui: &mut Ui<'_>) {
     if !ui.is_dialog_open("waiting-login") { ui.open_dialog("waiting-login"); }
     let name = app.accounts.iter().find(|a| a.id == id)
         .map(|a| a.label.clone()).unwrap_or_else(|| id.clone());
-    ui.dialog("waiting-login").title("🔐 等待登录").children(|ui| {
-        ui.row().gap(10).items_center().children(|ui| {
-            ui.spinner();
+    ui.dialog("waiting-login").title("等待登录").children(|ui| {
+        ui.row().w_fill().gap(12).items_center().p(4).children(|ui| {
+            ui.spinner().size(24);
             ui.column().gap(4).children(|ui| {
-                ui.text(format_args!("正在等待「{name}」进入角色选择界面…"));
-                ui.text("请勿关闭游戏或启动其他账号").muted();
+                ui.text(format_args!("正在等待「{name}」进入角色选择界面…")).font_medium();
+                ui.text("请勿关闭游戏或启动其他账号").text_sm().muted();
             });
         });
     });

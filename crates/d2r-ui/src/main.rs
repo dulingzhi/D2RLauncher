@@ -280,7 +280,7 @@ impl App for LauncherApp {
             let mut close = false;
             ui.dialog("account").title(if draft.editing { "编辑账号" } else { "添加账号" }).children(|ui| {
                 views::account_fields(&mut draft, ui);
-                ui.row().gap(8).children(|ui| {
+                ui.row().w_fill().gap(8).justify_end().children(|ui| {
                     if ui.button("取消").clicked() { close = true; }
                     if ui.button("保存").primary().clicked() { save = true; }
                 });
@@ -336,15 +336,7 @@ impl Default for LauncherApp {
 fn options() -> Options {
     let icon = include_bytes!("../assets/128x128.png");
     let icon = cpui::Bitmap::from_png(icon).ok();
-    let mut o = Options::new("D2R CN 多开启动器")
-        .size(900.0, 650.0)
-        .min_size(800.0, 550.0)
-        .centered()
-        .appearance(cpui::Appearance::Dark)
-        .theme(theme::launcher_theme())
-        .font(cpui::FontSpec::Name("Microsoft YaHei UI".into()));
-    if let Some(icon) = icon { o = o.icon(icon); }
-    o
+    theme::options(icon)
 }
 
 fn main() -> Result<(), cpui::Error> {
@@ -402,8 +394,15 @@ mod tests {
     #[test]
     fn empty_state_shows_add_hint() {
         with_app(|h| {
-            assert!(h.find(Role::Heading, "暂无账号").is_some(), "空状态标题应存在");
-            assert!(h.find(Role::Button, "+ 添加").is_some());
+            // 空状态标题属于 empty 组件，按钮同时在空状态与工具栏出现
+            let buttons = h.all(Role::Button);
+            let add = buttons.iter().filter(|b| b.name() == Some("添加账号")).count();
+            assert!(add >= 1, "应有 添加账号 按钮");
+            let texts = h.all(Role::Label);
+            assert!(
+                texts.iter().any(|t| t.name().is_some_and(|n| n.contains("暂无账号"))),
+                "空状态标题应存在"
+            );
         });
     }
 
@@ -472,7 +471,7 @@ mod tests {
             d2r_core::accounts::update_account(acc.clone()).unwrap();
             h.app.reload();
             h.frame();
-            h.click(Role::Button, "🚀 启动");
+            h.click(Role::Button, "启动");
             h.frame();
             // 未配置路径时应打开设置面板
             assert!(h.find(Role::Dialog, "⚙️ 设置").is_some(), "未配置路径应打开设置面板");

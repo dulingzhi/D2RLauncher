@@ -5,7 +5,7 @@
 //! 本模块读取 stdout 并发送 `UiMsg::TokenCaptured`。
 //! 找不到 helper 或 WebView2 不可用时回退为系统浏览器 + 粘贴 URL。
 
-use cpui::Ui;
+use cpui::{IconName, Ui};
 use d2r_core::games;
 use crate::LauncherApp;
 
@@ -17,21 +17,44 @@ pub fn process_login(app: &mut LauncherApp, ui: &mut Ui<'_>) {
     let mut open_browser = false;
     let mut paste = false;
 
-    ui.dialog("login").title("🔐 Battle.net 自动登录").children(|ui| {
-        ui.text("1. 在弹出窗口中输入账号密码");
-        ui.text("2. 完成登录验证");
-        ui.text("3. 自动提取 Token；失败时可在下方粘贴跳转 URL");
-        ui.text(&app.login.message).muted();
-        ui.row().gap(8).children(|ui| {
-            if ui.button("🌐 打开登录页").primary().clicked() { open_browser = true; }
-            if ui.button("📋 粘贴 URL").clicked() { paste = true; }
+    ui.dialog("login").title("Battle.net 自动登录").children(|ui| {
+        ui.alert("在弹出窗口输入账号密码并完成验证后，Token 会自动提取并保存。")
+            .tone(cpui::Tone::Accent);
+        ui.text(&app.login.message).text_sm().muted();
+        ui.row().w_fill().gap(8).children(|ui| {
+            if ui
+                .button("打开登录页")
+                .icon(IconName::Globe)
+                .primary()
+                .clicked()
+            {
+                open_browser = true;
+            }
+            if ui
+                .button("粘贴 URL")
+                .icon(IconName::Clipboard)
+                .clicked()
+            {
+                paste = true;
+            }
         });
         ui.field("跳转 URL（自动捕获失败时手动粘贴）").children(|ui| {
-            ui.text_input(&mut app.login.url_input).placeholder("http://localhost:0/?ST=...");
+            ui.text_input(&mut app.login.url_input)
+                .placeholder("http://localhost:0/?ST=...")
+                .mono();
         });
-        ui.row().gap(8).children(|ui| {
-            if ui.button("取消").clicked() { cancel = true; }
-            if ui.button("✨ 提取 Token").primary().clicked() { submit = true; }
+        ui.row().w_fill().gap(8).justify_end().children(|ui| {
+            if ui.button("取消").clicked() {
+                cancel = true;
+            }
+            if ui
+                .button("提取 Token")
+                .icon(IconName::Key)
+                .primary()
+                .clicked()
+            {
+                submit = true;
+            }
         });
     });
 
