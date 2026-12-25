@@ -24,6 +24,11 @@ jobs:
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Use HTTPS for CPUI git dependency in CI
+        # Cargo.toml 用 ssh://git@github.com 以绕开本机 HTTPS 被墙；
+        # GitHub Actions runner 没有 SSH 密钥，这里改写为 HTTPS 拉取。
+        run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:

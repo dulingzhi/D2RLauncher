@@ -24,9 +24,10 @@ windows = { version = "0.58", features = [
     "Win32_System_Threading",
 ] }
 dirs = "6"
-cpui = { path = "../cpui/crates/cpui" }
-cpui-icons = { path = "../cpui/crates/cpui-icons" }
-cpui-test = { path = "../cpui/crates/cpui-test" }
+# CPUI 从 GitHub 仓库获取，锁定到 v0.4.3 tag
+cpui = { git = "ssh://git@github.com/DEEIX-AI/cpui.git", tag = "v0.4.3" }
+cpui-icons = { git = "ssh://git@github.com/DEEIX-AI/cpui.git", tag = "v0.4.3" }
+cpui-test = { git = "ssh://git@github.com/DEEIX-AI/cpui.git", tag = "v0.4.3" }
 
 [profile.release]
 opt-level = 2

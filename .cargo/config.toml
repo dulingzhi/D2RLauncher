@@ -1,0 +1,3 @@
+# 通过系统 git CLI 拉取 git 依赖（本机使用 SSH key，避免 HTTPS 被墙）
+[net]
+git-fetch-with-cli = true

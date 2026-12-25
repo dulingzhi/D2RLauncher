@@ -749,6 +749,7 @@ dependencies = [
 [[package]]
 name = "cpui"
 version = "0.4.3"
+source = "git+ssh://git@github.com/DEEIX-AI/cpui.git?tag=v0.4.3#1ae45c625a4f63c00e7c4814a406711393dda7bc"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -780,10 +781,12 @@ dependencies = [
 [[package]]
 name = "cpui-icons"
 version = "0.4.3"
+source = "git+ssh://git@github.com/DEEIX-AI/cpui.git?tag=v0.4.3#1ae45c625a4f63c00e7c4814a406711393dda7bc"
 
 [[package]]
 name = "cpui-render"
 version = "0.4.3"
+source = "git+ssh://git@github.com/DEEIX-AI/cpui.git?tag=v0.4.3#1ae45c625a4f63c00e7c4814a406711393dda7bc"
 dependencies = [
  "fontconfig",
  "harfrust",
@@ -818,6 +821,7 @@ dependencies = [
 [[package]]
 name = "cpui-test"
 version = "0.4.3"
+source = "git+ssh://git@github.com/DEEIX-AI/cpui.git?tag=v0.4.3#1ae45c625a4f63c00e7c4814a406711393dda7bc"
 dependencies = [
  "cpui",
  "cpui-render",
