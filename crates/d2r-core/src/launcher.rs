@@ -73,6 +73,13 @@ pub fn launch_account(
         ));
     }
     let game_exe = cfg.resolve_exe(&game_path, &flavor)?;
+    // WoW 登录完成用日志判断（General.log）；D2R 仍走注册表 Token 监控。
+    let login_log_path = cfg.login_log_path(&game_path, &flavor);
+    // 启动前记录日志基线（长度 + 开头指纹），用于区分旧会话残留与新会话写入。
+    let login_log_baseline = login_log_path
+        .as_deref()
+        .map(token_monitor::capture_log_baseline)
+        .unwrap_or_default();
 
     let mut args: Vec<String> = Vec::new();
 
@@ -130,6 +137,8 @@ pub fn launch_account(
     let rename_title = cfg.window_title_for(&account.label);
     let mutex_name = cfg.mutex_name.map(|m| m.to_string());
     let game_code = cfg.code.to_string();
+    let login_log_path = login_log_path.clone();
+    let login_log_baseline = login_log_baseline.clone();
 
     thread::spawn(move || {
         // 等待游戏窗口出现（延长到 5 秒）
@@ -192,7 +201,12 @@ pub fn launch_account(
         // 监控登录状态（如果启用）
         if wait_for_login {
             println!("🔐 已启用登录完成检测");
-            match token_monitor::wait_for_login_complete(login_timeout, &game_code) {
+            match token_monitor::wait_for_login_complete(
+                login_timeout,
+                &game_code,
+                login_log_path.as_deref(),
+                &login_log_baseline,
+            ) {
                 Ok(true) => {
                     println!("✅ {} 登录完成！", account_name_clone);
                     

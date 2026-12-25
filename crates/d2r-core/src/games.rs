@@ -53,6 +53,19 @@ static GAMES: &[GameConfig] = &[
     },
 ];
 
+/// WoW 分支 → 日志/安装子目录名
+fn wow_flavor_dir(flavor: &str) -> Option<&'static str> {
+    match flavor {
+        FLAVOR_RETAIL => Some("_retail_"),
+        FLAVOR_CLASSIC => Some("_classic_"),
+        FLAVOR_CLASSIC_ERA => Some("_classic_era_"),
+        FLAVOR_TITAN => Some("_classic_titan_"),
+        FLAVOR_ANNIVERSARY => Some("_anniversary_"),
+        FLAVOR_FOREVER => Some("_forever_"),
+        _ => None,
+    }
+}
+
 /// WoW 分支 → 启动参数 -uid 的值（Battle.net agent uid）
 /// 正式服为 wow，怀旧类分支各不相同，传错会登录到错误分支
 fn wow_launch_uid(flavor: &str) -> &'static str {
@@ -113,6 +126,19 @@ impl GameConfig {
             "w3" => vec!["-launcherlogin", "-uid", "w3"],
             _ => vec![],
         }
+    }
+
+    /// 日志文件路径（仅 WoW 使用日志判断登录完成；其它游戏返回 None）
+    ///
+    /// WoW 的日志位于 `<安装根目录>/<分支目录>/Logs/General.log`，
+    /// 例如 `_forever_/Logs/General.log`、`_retail_/Logs/General.log`。
+    pub fn login_log_path(&self, game_path: &str, flavor: &str) -> Option<PathBuf> {
+        if self.uid != "wow" {
+            return None;
+        }
+        let root = PathBuf::from(game_path.trim_end_matches(['\\', '/']));
+        let dir = wow_flavor_dir(flavor)?;
+        Some(root.join(dir).join("Logs").join("General.log"))
     }
 
     /// 相对安装根目录的候选 exe（按优先级）
@@ -232,6 +258,18 @@ mod tests {
             fs::write(&p, b"stub").unwrap();
         }
         root
+    }
+
+    #[test]
+    fn login_log_path_for_wow_flavors_and_none_for_others() {
+        let wow = get_game("wow").unwrap();
+        let p = wow.login_log_path(r"E:\Games\World of Warcraft", FLAVOR_FOREVER).unwrap();
+        assert!(p.ends_with(r"_forever_\Logs\General.log"), "got {p:?}");
+        let p = wow.login_log_path("E:/Games/World of Warcraft/", FLAVOR_RETAIL).unwrap();
+        assert!(p.ends_with(r"_retail_\Logs\General.log"), "got {p:?}");
+        assert!(wow.login_log_path(r"E:\WoW", "unknown").is_none());
+        assert!(get_game("osic").unwrap().login_log_path(r"C:\D2R", "").is_none());
+        assert!(get_game("w3").unwrap().login_log_path(r"C:\W3", "").is_none());
     }
 
     #[test]
