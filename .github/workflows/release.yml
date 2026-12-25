@@ -44,7 +44,7 @@ jobs:
           Select-String -Path Cargo.toml -Pattern '^version\s*='
 
       - name: Build CPUI app
-        run: cargo build -p d2r-ui --release --bin d2r-ui
+        run: cargo build -p d2r-ui --release --bin d2r-launcher
 
       - name: Install UPX
         run: |
@@ -58,7 +58,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          $exePath = "target\release\d2r-ui.exe"
+          $exePath = "target\release\d2r-launcher.exe"
           $sigPath = "$exePath.sig"
           .\upx.exe --best --lzma $exePath
           # Keep the existing updater protocol: minisign-compatible .sig beside the exe.
@@ -81,7 +81,7 @@ jobs:
         run: |
           $tag = "${{ github.ref_name }}"
           $version = $tag -replace '^v', ''
-          $sigPath = "target\release\d2r-ui.exe.sig"
+          $sigPath = "target\release\d2r-launcher.exe.sig"
           $signature = Get-Content $sigPath -Raw
           if ([string]::IsNullOrWhiteSpace($signature)) { Write-Error "Signature file is empty!"; exit 1 }
           $notes = Get-Content changelog.txt -Raw -Encoding utf8
@@ -93,7 +93,7 @@ jobs:
             platforms = @{
               "windows-x86_64" = @{
                 signature = $signature.Trim()
-                url = "https://github.com/dulingzhi/D2RLauncher/releases/download/$tag/d2r-ui.exe"
+                url = "https://github.com/dulingzhi/D2RLauncher/releases/download/$tag/d2r-launcher.exe"
               }
             }
           } | ConvertTo-Json -Depth 10
@@ -105,7 +105,7 @@ jobs:
         with:
           draft: false
           files: |
-            target/release/d2r-ui.exe
+            target/release/d2r-launcher.exe
             latest.json
           body_path: release-body.txt
         env:

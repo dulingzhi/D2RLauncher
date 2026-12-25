@@ -3,6 +3,11 @@ name = "d2r-ui"
 version.workspace = true
 edition.workspace = true
 
+# 产物名保持旧版发布文件名 d2r-launcher.exe（latest.json 自更新协议依赖它）
+[[bin]]
+name = "d2r-launcher"
+path = "src/main.rs"
+
 [dependencies]
 d2r-core = { path = "../d2r-core" }
 cpui.workspace = true

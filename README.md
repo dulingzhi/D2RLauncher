@@ -51,10 +51,10 @@
 
 ```bash
 cargo build --workspace --release
-# 产物：target/release/d2r-ui.exe（单文件）
+# 产物：target/release/d2r-launcher.exe（单文件）
 ```
 
-- `d2r-ui.exe`：CPUI 主界面（900×650），数据目录沿用 `%APPDATA%\com.d2r.cn-launcher`。
+- `d2r-launcher.exe`：CPUI 主界面（900×650），数据目录沿用 `%APPDATA%\com.d2r.cn-launcher`。
 - Battle.net 登录取 Token 不依赖 WebView2：通过本机 Edge/Chrome 的 DevTools 协议，用独立 profile 打开登录页，页面跳转到 `localhost:0/?ST=...` 时自动提取；找不到 Chromium 系浏览器或超时时自动退回「打开登录页 + 粘贴跳转 URL」。
 - 内置 `handle64.exe` 打包在 `crates/d2r-core/resources/` 中，由 `d2r-core` 编译进二进制。
 
