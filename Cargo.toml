@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/d2r-core", "crates/d2r-ui", "crates/login-helper"]
+members = ["crates/d2r-core", "crates/d2r-ui"]
 
 [workspace.package]
 version = "0.2.0"
@@ -24,10 +24,6 @@ windows = { version = "0.58", features = [
     "Win32_System_Threading",
 ] }
 dirs = "6"
-wry = { version = "0.56", default-features = false }
-tao = { version = "0.35", default-features = false, features = ["rwh_06"] }
-url = "2"
-raw-window-handle = "0.6"
 cpui = { path = "../cpui/crates/cpui" }
 cpui-icons = { path = "../cpui/crates/cpui-icons" }
 cpui-test = { path = "../cpui/crates/cpui-test" }

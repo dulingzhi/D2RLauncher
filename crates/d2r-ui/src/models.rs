@@ -86,7 +86,7 @@ impl From<d2r_core::settings::Settings> for SettingsDraft {
     fn from(inner: d2r_core::settings::Settings) -> Self { Self { inner, selected: Vec::new(), message: String::new() } }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct LoginDraft {
     pub account_id: Option<String>,
     pub account_name: String,
@@ -94,16 +94,38 @@ pub struct LoginDraft {
     pub region: String,
     pub url_input: String,
     pub message: String,
+    /// 自动捕获不可用，界面提示走手动粘贴
+    pub helper_unavailable: bool,
+    /// 通知后台浏览器等待线程结束
+    pub stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Default for LoginDraft {
+    fn default() -> Self {
+        Self {
+            account_id: None,
+            account_name: String::new(),
+            game: String::new(),
+            region: String::new(),
+            url_input: String::new(),
+            message: String::new(),
+            helper_unavailable: false,
+            stop: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        }
+    }
 }
 
 impl LoginDraft {
     pub fn open(&mut self, id: String, name: String, game: String, region: String) {
+        // 每次登录用新的停止标志，避免旧的等待线程被新会话误唤醒。
+        self.stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         self.account_id = Some(id);
         self.account_name = name;
         self.game = game;
         self.region = region;
         self.url_input.clear();
-        self.message = "请在 Battle.net 登录窗口中完成登录；登录成功后 Token 会自动保存".into();
+        self.helper_unavailable = false;
+        self.message = "正在打开战网登录窗口…".into();
     }
 
     pub fn is_open(&self) -> bool { self.account_id.is_some() }
@@ -111,6 +133,7 @@ impl LoginDraft {
     pub fn close(&mut self) {
         self.account_id = None;
         self.url_input.clear();
+        self.helper_unavailable = false;
     }
 
     pub fn extract_token(&self) -> Result<String, String> {

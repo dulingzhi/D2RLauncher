@@ -10,6 +10,7 @@ pub mod launcher;
 pub mod models;
 pub mod settings;
 pub mod token;
+pub mod token_browser;
 pub mod token_monitor;
 pub mod updater;
 
@@ -52,6 +53,11 @@ pub enum UiMsg {
     },
     LoginCancelled {
         account_id: String,
+    },
+    /// 自动捕获不可用（无 Chromium 浏览器 / 超时），提示回退手动粘贴。
+    LoginFallback {
+        account_id: String,
+        reason: String,
     },
     UpdateProgress {
         downloaded: u64,

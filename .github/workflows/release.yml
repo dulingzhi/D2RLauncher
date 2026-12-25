@@ -39,7 +39,7 @@ jobs:
           Select-String -Path Cargo.toml -Pattern '^version\s*='
 
       - name: Build CPUI app
-        run: cargo build -p d2r-ui --release --bin d2r-ui && cargo build -p login-helper --release
+        run: cargo build -p d2r-ui --release --bin d2r-ui
 
       - name: Install UPX
         run: |
@@ -55,9 +55,7 @@ jobs:
         run: |
           $exePath = "target\release\d2r-ui.exe"
           $sigPath = "$exePath.sig"
-          $helperPath = "target\release\login-helper.exe"
           .\upx.exe --best --lzma $exePath
-          .\upx.exe --best --lzma $helperPath
           # Keep the existing updater protocol: minisign-compatible .sig beside the exe.
           npm install --no-save @tauri-apps/cli@2
           npx tauri signer sign $exePath
@@ -103,7 +101,6 @@ jobs:
           draft: false
           files: |
             target/release/d2r-ui.exe
-            target/release/login-helper.exe
             latest.json
           body_path: release-body.txt
         env:

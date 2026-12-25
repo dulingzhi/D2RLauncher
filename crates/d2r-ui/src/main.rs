@@ -135,6 +135,7 @@ impl LauncherApp {
                     }
                 }
                 UiMsg::TokenCaptured { account_id, token } => {
+                    self.login.stop.store(true, std::sync::atomic::Ordering::Relaxed);
                     match d2r_core::accounts::save_token_for_account(account_id, token) {
                         Ok(()) => {
                             self.reload();
@@ -146,8 +147,16 @@ impl LauncherApp {
                     }
                 }
                 UiMsg::LoginCancelled { .. } => {
-                    self.login.close();
-                    ui.close_dialog("login");
+                    if self.login.is_open() {
+                        self.login.close();
+                        ui.close_dialog("login");
+                    }
+                }
+                UiMsg::LoginFallback { reason, .. } => {
+                    if self.login.is_open() {
+                        self.login.helper_unavailable = true;
+                        self.login.message = reason;
+                    }
                 }
                 UiMsg::UpdateProgress { downloaded, total } => {
                     let pct = if total > 0 { downloaded * 100 / total } else { 0 };

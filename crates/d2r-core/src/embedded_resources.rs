@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::io::Write;
 
 /// 嵌入的 handle64.exe 二进制数据
-static HANDLE64_EXE: &[u8] = include_bytes!("../../login-helper/resources/handle64.exe");
+static HANDLE64_EXE: &[u8] = include_bytes!("../resources/handle64.exe");
 
 /// 获取 handle64.exe 的路径，自动释放到临时目录
 /// 
