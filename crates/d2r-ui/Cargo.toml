@@ -2,6 +2,7 @@
 name = "d2r-ui"
 version.workspace = true
 edition.workspace = true
+build = "build.rs"
 
 # 产物名保持旧版发布文件名 d2r-launcher.exe（latest.json 自更新协议依赖它）
 [[bin]]
@@ -18,3 +19,6 @@ chrono.workspace = true
 
 [dev-dependencies]
 cpui-test.workspace = true
+
+[build-dependencies]
+embed-resource = "3.0"

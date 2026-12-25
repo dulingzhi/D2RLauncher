@@ -1,0 +1,3 @@
+// Windows 资源：把程序图标嵌入 exe（资源管理器/任务栏显示）
+// IDI_ICON1 是资源编辑器惯例编号，任何正整数均可
+1 ICON "assets/icon.ico"
